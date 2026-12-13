@@ -138,9 +138,9 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .ratingline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:.88rem;background:var(--panel)}
-label.chip{cursor:pointer;user-select:none}
+label.chip{cursor:pointer;user-select:none;-webkit-user-select:none;position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 label.chip input{position:absolute;opacity:0;pointer-events:none}
-label.chip:has(input:checked){background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+label.chip:has(input:checked),label.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 label.chip:has(input:focus-visible){outline:3px solid var(--marigold)}
 .swatch{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
 
@@ -153,7 +153,8 @@ label.chip:has(input:focus-visible){outline:3px solid var(--marigold)}
 .vote{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:4px 12px;font-weight:700;font-size:.85rem;min-width:72px}
 .vote.on{background:var(--accent);color:var(--accent-ink)}
 
-.friendly{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.friendly{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.friendly > *{min-width:0;overflow-wrap:anywhere;hyphens:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .friendly button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 4px;font-size:.75rem;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:2px}
 .friendly button b{font-size:1.1rem}
 .friendly button.on{border-color:var(--marigold);background:color-mix(in srgb,var(--marigold) 20%,var(--panel))}
@@ -738,6 +739,8 @@ function showList(){
 /* ---------- Cat profile ---------- */
 function openCat(id,fly){
   const c=find(id); if(!c){ showList(); return; }
+  // Re-drawing the cat you're already reading (after a vote, rating, comment...) keeps your place instead of jumping to the top
+  const keepY=(!fly && view==="cat" && selected===id) ? panel.scrollTop : 0;
   setMode("cat"); selected=id; drawMarkers();
   if(fly) map.flyTo([c.lat,c.lng],Math.max(map.getZoom(),16),{duration:.8});
   const total=c.names.reduce((s,n)=>s+n.v,0)||1;
@@ -790,7 +793,7 @@ function openCat(id,fly){
         <li><span class="who">${esc(m.who||"Anonymous")} ${rankBadge(m.uid)}<span class="when">${ago(m.at)}</span></span><span>${esc(m.t)}</span>
           <div class="cact">${tr(m.t)}${m.id?reportLink("comment",m.id,"Report"):""}${m.id&&REMOTE?blockLink(m.uid):""}</div></li>`).join("") || '<li class="muted">No comments yet. Be the first.</li>'}</ul>
     </div>`;
-  panel.scrollTop=0;
+  panel.scrollTop=keepY;
   wireHero(c,[]);
   wireReports(()=>openCat(id));
   wireBlocks(()=>{ if(state.cats.some(x=>x.id===id)) openCat(id); else showList(); });
@@ -806,8 +809,12 @@ function openCat(id,fly){
     if(await act(()=>store.suggestName(id,v),"Name added with your vote")) openCat(id);
   };
   panel.querySelectorAll(".friendly button").forEach(b=>b.onclick=async()=>{
-    const r=+b.dataset.r; if(state.mine.rates[id]===r) return;
+    const r=+b.dataset.r; if(state.mine.rates[id]===r || busy) return;
+    // Light up the tapped choice straight away, so a slow phone connection doesn't feel like nothing happened
+    const prev=panel.querySelector(".friendly button.on");
+    panel.querySelectorAll(".friendly button").forEach(x=>x.classList.toggle("on",x===b));
     if(await act(()=>store.rate(id,r))) openCat(id);
+    else if(view==="cat" && selected===id){ b.classList.remove("on"); if(prev) prev.classList.add("on"); }
   });
   document.getElementById("warnBtn").onclick=async()=>{ const on=!(state.mine.warn||{})[id];
     if(await act(()=>store.warn(id,on), on?"Thanks. Other people will see a warning. Please get the scratch checked.":"Warning removed")) openCat(id); };
@@ -1038,6 +1045,9 @@ function showAddForm(){
     </form>`;
   panel.scrollTop=0;
   const f=document.getElementById("addForm");
+  // Highlight the picked friendliness/option even on Android browsers without the newer CSS :has() support
+  const syncChips=()=>f.querySelectorAll("label.chip").forEach(l=>{ const i=l.querySelector("input"); if(i) l.classList.toggle("on",i.checked); });
+  f.addEventListener("change",syncChips);
   f.addEventListener("change",e=>{
     if(e.target.name==="coat"){ draft.coat=e.target.value; draftMarker.setIcon(pinIcon(draft,"new")); }
     if(e.target.name==="feat") draft.features=[...f.querySelectorAll("input[name=feat]:checked")].map(x=>x.value);
