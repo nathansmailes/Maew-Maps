@@ -15,10 +15,13 @@ Every soi in Bangkok has its cats. Maew Maps is a community map where neighbours
 Zoom around the city like any map app. Each pin is a cat someone has spotted, coloured to match its fur.
 
 🐈 A PROFILE FOR EVERY CAT
-Tap a pin to see the cat's description, photo, where it hangs out and when it was last seen.
+Tap a pin to see the cat's photos, description, where it hangs out and when it was last seen. Vote for its best photo.
+
+📍 COLLECT CATS NEAR YOU
+Walk up to a cat and collect it. Your phone checks you're within 150 m, and your location is never saved. Rare and Legendary cats are worth finding.
 
 😺 HOW FRIENDLY IS IT?
-Rate how the cat behaved with you, from "Runs away" to "Lap cat". It's about behaviour, never looks. Every cat is a good cat.
+Say how the cat behaved with you, from "Runs away" to "Lap cat". It's about behaviour, never looks. Every cat is a good cat. If a cat scratched or bit you, the app shows a warning and first-aid advice.
 
 🗳️ VOTE ON ITS NAME
 Suggest names and vote. The most popular name wins.
@@ -29,11 +32,11 @@ Share news, tips and sightings. One tap translates any comment between Thai and 
 🔍 NO DUPLICATES
 When you add a cat, Maew Maps shows similar cats already pinned nearby, so you can log a sighting instead of adding the same cat twice.
 
-🏅 SPOTTER RANKS
+🏅 SPOTTER RANKS AND BADGES
 Earn points for every new cat and sighting. Climb from Kitten to Soi Scout, Alley Cat, Street Whisker, Cat Whisperer and Maew Legend, and see who tops the leaderboard.
 
 🛡️ KIND AND SAFE
-Anyone can report an unkind post, and posts with several reports are hidden. Cats that nobody has seen for a year leave the map automatically.
+Anyone can report an unkind post, and posts with several reports are hidden. Cats nobody has seen for a year leave the map automatically. You can delete your account at any time from inside the app.
 
 Free, no adverts. Sign in with just your email address.
 
