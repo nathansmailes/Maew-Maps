@@ -202,6 +202,17 @@ textarea{min-height:70px;resize:vertical}
   .hero{height:min(260px,34vh)}
   .banner{white-space:normal;justify-content:space-between;border-radius:14px}
 }
+/* Welcome tour for first-time visitors */
+.tour{position:fixed;inset:0;z-index:2500;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.tour[hidden]{display:none}
+.tour .card{background:var(--panel);color:var(--ink);border-radius:18px;max-width:380px;width:100%;padding:22px 20px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.tour .ico{font-size:2.6rem;line-height:1}
+.tour h2{margin:0;font-size:1.25rem}
+.tour p{margin:0;color:var(--muted)}
+.tour .tdots{display:flex;gap:6px;justify-content:center;margin-top:4px}
+.tour .tdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.tour .tdots i.on{background:var(--accent)}
+.tour .row{justify-content:space-between;align-items:center}
 /* iPhones zoom the page in when a text box is smaller than 16px; keep them at 16px there */
 @supports (-webkit-touch-callout:none){ input,textarea,select{font-size:16px} }
 @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
@@ -221,6 +232,12 @@ textarea{min-height:70px;resize:vertical}
   <div class="banner" id="banner" hidden>Tap the map where you saw the cat (📍 finds you) <button id="cancelPick">Cancel</button></div>
 </main>
 <div class="toast" id="toast" hidden></div>
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+  <div class="card"><div class="ico" id="tourIco"></div><h2 id="tourTitle"></h2><p id="tourText"></p>
+    <div class="tdots" id="tourDots"></div>
+    <div class="row"><button type="button" class="linkish" id="tourSkip" style="color:var(--muted)">Skip</button><button type="button" class="btn" id="tourNext">Next</button></div></div>
+</div>
+
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
@@ -719,6 +736,7 @@ function showList(){
       </li>`).join("") || `<li class="sec muted">No cats match "${esc(query)}".</li>`}
     </ul>
     <div class="foot">
+      <span><button type="button" class="linkish" id="tourBtn" style="color:inherit">How Maew Maps works</button>${rateLink()?` · <a href="${rateLink()}" target="_blank" rel="noopener" style="color:inherit">⭐ Rate the app</a>`:""} · <a href="mailto:maewmaps@gmail.com?subject=Maew%20Maps%20feedback" style="color:inherit">💬 Send feedback</a></span>
       <span><a href="privacy.html" style="color:inherit">Privacy policy</a> · <a href="terms.html" style="color:inherit">Community rules</a></span>
       <span>Cats nobody has seen for a year are taken off the map. Faded pins have not been seen for 9 months.</span>
       ${REMOTE?`<span>Cats, votes and comments are shared with everyone using Maew Maps.</span>`:`
@@ -729,6 +747,7 @@ function showList(){
   const qi=document.getElementById("q");
   qi.oninput=e=>{ query=e.target.value; const pos=e.target.selectionStart; showList(); const n=document.getElementById("q"); n.focus(); n.setSelectionRange(pos,pos); };
   document.getElementById("colBtn").onclick=showCollection;
+  document.getElementById("tourBtn").onclick=()=>showTour(true);
   panel.querySelectorAll(".catrow").forEach(r=>{ r.onclick=()=>openCat(r.dataset.id,true); r.onkeydown=e=>{ if(e.key==="Enter") openCat(r.dataset.id,true); }; });
   if(REMOTE) return;
   document.getElementById("resetBtn").onclick=()=>{ document.getElementById("resetConfirm").hidden=false; };
@@ -1093,9 +1112,51 @@ function checkDupes(){
   });
 }
 
+
+/* ---------- Welcome tour, rating link and the Android back button ---------- */
+/* The Google Play app opens the site with an android-app:// referrer; remember it for the rest of the visit */
+try{ if(document.referrer.startsWith("android-app://com.maewmaps.app")) sessionStorage.setItem("mmAndroid","1"); }catch(e){}
+const isAndroidApp=(()=>{ try{ return sessionStorage.getItem("mmAndroid")==="1"; }catch(e){ return false; } })();
+function rateLink(){
+  if(isAndroidApp) return "https://play.google.com/store/apps/details?id=com.maewmaps.app";
+  if(isNativeApp) return "https://apps.apple.com/app/id6836642308?action=write-review";
+  return "";
+}
+const TOUR=[
+  {i:"🗺️",t:"Welcome to Maew Maps",x:"A map of Bangkok's neighbourhood cats, pinned by people like you. Each pin is a cat someone has met."},
+  {i:"🐈",t:"Tap a pin",x:"See the cat's photos and where it hangs out. Vote on its name, say how friendly it was and leave a comment."},
+  {i:"📍",t:"Collect cats near you",x:"Standing within 150 m of a cat? Press \u201cI'm with this cat\u201d to collect it and earn points. Your location is never saved."},
+  {i:"➕",t:"Spotted a new cat?",x:"Press + Add a cat and tap the map where you saw it. Climb from Kitten to Maew Legend as you go."}
+];
+let tourStep=0;
+function showTour(force){
+  try{ if(!force && localStorage.getItem("mmTourDone")) return; }catch(e){}
+  tourStep=0; drawTour(); document.getElementById("tour").hidden=false; document.getElementById("tourNext").focus();
+}
+function drawTour(){ const s=TOUR[tourStep];
+  document.getElementById("tourIco").textContent=s.i; document.getElementById("tourTitle").textContent=s.t; document.getElementById("tourText").textContent=s.x;
+  document.getElementById("tourDots").innerHTML=TOUR.map((_,k)=>`<i class="${k===tourStep?"on":""}"></i>`).join("");
+  document.getElementById("tourNext").textContent=tourStep===TOUR.length-1?"Let's go!":"Next";
+  document.getElementById("tourSkip").style.visibility=tourStep===TOUR.length-1?"hidden":"visible"; }
+function endTour(){ document.getElementById("tour").hidden=true; try{ localStorage.setItem("mmTourDone","1"); }catch(e){} }
+document.getElementById("tourNext").onclick=()=>{ if(tourStep<TOUR.length-1){ tourStep++; drawTour(); } else endTour(); };
+document.getElementById("tourSkip").onclick=endTour;
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !document.getElementById("tour").hidden) endTour(); });
+
+/* In the Android app, Back closes the tour, a cat or a page first, and asks before leaving the app */
+let backTimer=0;
+function guardBack(){ if(isAndroidApp && !(history.state&&history.state.maew)) history.pushState({maew:1},""); }
+if(isAndroidApp) window.addEventListener("popstate",()=>{
+  const tour=document.getElementById("tour");
+  if(!tour.hidden){ endTour(); guardBack(); return; }
+  if(view!=="list"||picking||draft){ goHome(); guardBack(); return; }
+  toast("Press back again to close Maew Maps");
+  clearTimeout(backTimer); backTimer=setTimeout(guardBack,2600);
+});
+
 /* ---------- Start ---------- */
 async function start(){
-  if(!REMOTE){ drawMarkers(); showList(); return; }
+  if(!REMOTE){ drawMarkers(); showList(); guardBack(); showTour(); return; }
   panel.innerHTML='<div class="sec"><h2>Loading cats…</h2></div>';
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:"implicit",detectSessionInUrl:true,persistSession:true}});
   try{ /* Everyone gets a quiet anonymous sign-in, so each phone has one vote per cat */
@@ -1108,8 +1169,9 @@ async function start(){
   if(location.hash.length>1) history.replaceState(null,"",backHere());
   try{ await refresh(); }
   catch(e){ console.error(e); panel.innerHTML='<div class="sec"><h2>Couldn\'t load the cats</h2><p class="muted">Check your internet connection and refresh the page.</p></div>'; return; }
-  drawMarkers(); showList(); renderChip();
+  drawMarkers(); showList(); renderChip(); guardBack();
   bestCovers();
+  if(!cameBack) showTour();
   if(cameBack){ toast("You're signed in. Welcome!"); if(!state.nick) showRanks(); }
   sb.auth.onAuthStateChange((ev,sess)=>{ if(!sess) return; const u=sess.user;
     if(u.id!==me||(isGuest&&!u.is_anonymous)){ me=u.id; isGuest=!!u.is_anonymous; myEmail=u.email||""; setTimeout(()=>refresh().then(()=>{ renderChip(); if(view==="list") showList(); }).catch(()=>{}),0); } });
